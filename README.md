@@ -1,139 +1,157 @@
 <div align="center">
 
-# OnmyojiAutoScript
+# 不知火小助手
 
-<br>
+**OnmyojiAutoScript · MuMu 模拟器桌面客户端魔改版**
 
-<div>
-    <img alt="python" src="https://img.shields.io/badge/python-3.10-%233776AB?logo=python">
-</div>
-<div>
-    <img alt="platform" src="https://img.shields.io/badge/platform-Windows-blueviolet">
-</div>
-<div>
-    <img alt="license" src="https://img.shields.io/github/license/runhey/OnmyojiAutoScript">
-    <img alt="GitHub repo size" src="https://img.shields.io/github/repo-size/runhey/OnmyojiAutoScript">
-    <img alt="GitHub all releases" src="https://img.shields.io/github/downloads/runhey/OnmyojiAutoScript/total">
-    <img alt="stars" src="https://img.shields.io/github/stars/runhey/OnmyojiAutoScript?style=social">
-</div>
-<br>
-
-阴阳师自动化脚本 
-
-一键托管
-
-
-### [文档](https://www.onmyojiautoscript.cn/)
-
-#### 主仓库: [https://github.com/runhey/OnmyojiAutoScript](https://github.com/runhey/OnmyojiAutoScript)
+<img alt="python" src="https://img.shields.io/badge/python-3.10-%233776AB?logo=python">
+<img alt="platform" src="https://img.shields.io/badge/platform-Windows-blueviolet">
+<img alt="license" src="https://img.shields.io/badge/license-GPL--3.0-blue">
 
 </div>
 
-阴阳师，作为一个手游，已经进入了生命周期的晚期。从现在到关服的这段时间里，请减少花费在阴阳师上的时间，把一切都交给 OAS。
+---
 
+## 这是什么
 
-## 临时仓库
+这是 [OnmyojiAutoScript](https://github.com/runhey/OnmyojiAutoScript)（作者 **runhey**）的一个**个人魔改分支**，基于 [nearaura/OnmyojiAutoScript](https://github.com/nearaura/OnmyojiAutoScript) 的 `dev` 分支继续修改。
 
-2026.11.08 runhey 账号被 github 禁掉了。不知名原因、没有邮件通知，在申诉成功之前暂时使用当前备份仓库：
+原版针对官方 PC 客户端和多种模拟器，这个分支**只服务一个目标**：让脚本能在「**阴阳师-MuMu模拟器专版**」这个客户端上稳定跑起来，并且把日常操作简化成「双击一个图标 → 选副本 → 开始挂机」。
 
-https://github.com/nearaura/OnmyojiAutoScript
+> 核心引擎、任务调度、OCR、战斗逻辑全部来自上游，这里只做客户端适配层和交互层的改动。
 
-国内镜像仓库，一直都挺稳定的：
+---
 
-https://gitcode.com/OnmyojiAutoScript/OnmyojiAutoScript
+## 和原版的主要区别
 
-https://gitee.com/runheng/OnmyojiAutoScript
+### 1. 桌面模式适配（工作量最大的部分）
 
-## 功能 Features
+这个客户端的画面由 GPU/DWM 合成，和上游默认假设差异很大，逐个踩过来：
 
-- **日常任务**: 悬赏封印、小猫咪、小杂签到、金币妖怪、年兽、花合战、地鬼、封魔、御魂整理
-- **每周相关**: 真蛇、秘闻竞速、神秘商店、搜刮商店、斗技、每周小杂事
-- **阴阳寮**: 结界上卡、结界蹭卡、结界突破、寮突破、狩猎战、集体任务、道馆
-- **御魂副本**: 八岐大蛇、业原火、日轮之城、永生之海、六道之门
-- **肝帝专属**: 探索、契灵、御灵、觉醒副本、石距、百鬼夜行
-- **限时活动**: 每期爬塔、超鬼王、对弈竞猜、花车巡游、智力答题
+| 问题 | 处理 |
+|---|---|
+| 窗口 DC 的 `BitBlt` 只能抓到左上角一小块（1281×721 里只有 735×397 有内容） | 改为从**屏幕 DC** 按客户区屏幕坐标抓取，并加四角+中心五点遮挡检测 |
+| 系统 DPI 175%，`GetClientRect` 返回逻辑像素 731×412 | 线程级 `SetThreadDpiAwarenessContext(PER_MONITOR_AWARE_V2)`，拿物理像素 1280×720 |
+| 窗口被遮挡就抓到别的程序画面 | 截图前检查遮挡，必要时置顶 |
+| `pythonw` 父进程下每个子进程弹一个黑控制台 | 统一走 `run_hidden()`（`CREATE_NO_WINDOW` + `STARTUPINFO`） |
+| 窗口尺寸校准死循环（1308×788 ↔ 1309×789） | 容差 8px 直接跳过 resize |
 
-### 显著特点 
-- **全部任务**: 你能想到的没有想到的都有，一条龙给你解放双手（该画饼画饼，该挖坑挖坑）
-- **无缝衔接**: 时间管理大师，优异的任务调度系统，无缝寄养，无缝执行任务
-- **装饰可选**: 全部初始皮肤是什么鬼，这里支持你喜欢的庭院、主题等等，[详细说明](https://github.com/runhey/OnmyojiAutoScript/issues/180)
-- **百鬼夜行**: 利用AI来智能撒豆子，模型包含所有式神，[效果展示](https://www.onmyojiautoscript.cn/docs/user-manual/hyakkiyakou)
+### 2. 交互层：不知火小助手
 
-## 许可证 LICENSE
+上游是 Qt 的完整配置界面（400+ 选项）。日常刷本用不上，所以新增了一个 tkinter 小工具：
 
-This project is licensed under the GNU General Public License v3.0.
+```
+pick_task.py      选择器：副本 / 层数 / 次数 / 每场体力 / 加成 / 防封
+                  → 点「开始挂机」→ 同一窗口原地变成监控面板
+                  → 关掉窗口 = 停止挂机
+```
 
-## 声明 Announcement
-本软件开源、免费，仅供学习交流使用。开发者团队拥有本项目的最终解释权。使用本软件产生的所有问题与本项目与开发者团队无关。
-OAS is a free open source software, if you paid for OAS from any channel, please refund.
-OAS 是一款免费开源软件，如果你在任何渠道付费购买了OAS，请退款。
+配套的启动链：
 
-## 关于 Alas
-OAS 基于碧蓝航线脚本 [AzurLaneAutoScript](https://github.com/LmeSzinc/AzurLaneAutoScript) 开发，考虑到星穹铁道脚本 [StarRailCopilot](https://github.com/LmeSzinc/StarRailCopilot) 中所提及的问题，
-OAS 在其基础上进行了如下优化：
-- **调整设计架构**: 将前后端拆离出来更加灵活，方便后续的维护和扩展；优化代码架构使其减少同游戏耦合，更加通用。
-- **搭建新的GUI**: 原先的方案过于臃肿，选用 [flutter](https://flutter.cn) 搭建一个全平台的界面端，界面更加舒适简洁
-- **新的OCR库**: 跟随 [LmeSzinc](https://github.com/LmeSzinc) 的步伐， [ppocr-onnx](https://github.com/triwinds/ppocr-onnx) 更加简易使用，精度更高速度更快 
-- **新的Assets管理**: 构建了一个新的Assets管理系统，更加方便的管理游戏资源如图片，文字，点击等等
-- **配置文件 [pydantic](https://github.com/pydantic/pydantic) 化**: pydantic 可以更加优雅的管理用户配置
+```
+run_task.py       任务计划实际执行的脚本，读 _target.json 后只启用目标副本
+run_script.py     worker 启动器（无控制台时 stdout 重定向到日志）
+run_gui.py        原版 GUI 启动器（保留，桌面不再放入口）
+```
 
-## 相关项目 Relative Repositories
+### 3. 副本层面
 
-- [Alas](https://github.com/LmeSzinc/AzurLaneAutoScript): 碧蓝航线的自动化脚本
-- [SRC](https://github.com/LmeSzinc/StarRailCopilot): 星铁速溶茶，崩坏：星穹铁道脚本，基于下一代Alas框架。
-- [OASX](https://github.com/runhey/OASX): 同 OAS 对接的全平台 GUI
-- [NikkeAutoScript](https://github.com/megumiss/NIKKEAutoScript): 胜利女神：NIKKE 自动日常脚本
-- [AAS](https://github.com/TheFunny/ArisuAutoSweeper): 蔚蓝档案自动化脚本
-- [MAA](https://github.com/MaaAssistantArknights/MaaAssistantArknights): 明日方舟小助手，全日常一键长草
-- [FGO-py](https://github.com/hgjazhgj/FGO-py): 全自动免配置跨平台开箱即用的Fate/Grand Order助手
-- [OAS-website](https://github.com/runhey/OnmyojiAutoScript-website): OAS 的文档网站，使用 [docusaurus](https://docusaurus.io/) 构建
-- [ppocr-onnx](https://github.com/triwinds/ppocr-onnx): OCR 库，基于 onnxruntime 和 PaddleOCR
-- [gurs](https://github.com/2833844911/gurs): 基于赛贝尔曲线模拟滑动轨迹, 引入其轨迹模拟人手滑动
+- **英杰试炼**：上游只有一层入口，这里拆成**四个独立条目**（鬼兵演武 / 兵藏秘境 / 传承试炼 / 梦虚秘境）
+  - 锁阵容图标在 MuMu 客户端识别不出来（实测 0.731 / 0.571，阈值 0.8）→ 加「都找不到就跳过」的容错
+  - 场次统计按「任务名分段累加」，自愈重启不归零
+- **御魂加成**：上游模板是蓝绿菱形，MuMu 客户端是蓝绿卡片+骷髅 → 按实际画面重做 `gb_soul.png`
+- **探索页入口**：探索灯笼、英杰试炼、式神录三个图标全部按实际客户端重做
+- **超鬼王**：入口改为庭院传送门 + 两段式导航
 
-## 联系/加入我们 Contact/Join Us
+### 4. 稳定性
 
+- **Restart 不再无条件杀进程**：原逻辑只要进程在就杀，但游戏冷启动要经历 加载页 → 登录页 → 开场CG（可能超过两分钟），期间"进程在、窗口没就绪"是正常的 → 改成窗口在就复用、进程在没窗口最多等 180 秒
+- **登录确认容错**：式神录图标识别不到时不再反复点「展开卷轴」死循环
+- **任务调度**：`success_interval` / `failure_interval` 可设 0，支持连续刷而不是"每天一次"
+- **`start()` 异常保护**：pythonw 下不再静默消失，出错写 `log/pick_task_error.txt` 并弹框
 
+---
 
-相对于其他的游戏，阴阳师玩家总体而言对脚本这类工具具有极高的排斥性。树大招风，无论你是否喜欢 OAS ，我们都希望你不在互联网上进行宣传，这保护 OAS , 也保护开发者们。
+## 快速开始
 
-为此保持较高的入群门槛: 
-#### QQ交流群: 1群465946275 2群1076565458
-- 你的QQ等级必须大于32级(🌞🌞)，注册时间超过一年，低等级账号成分复杂，还请见谅。
-- 你必须拥有一个 Github 账户来点一个 **Star** (这并不影响你入群后取消Star)，同样的要求注册时间过半年。
-- 入群验证填入你的 Github `username`(不是`name`)，无需在意问题是什么，由QQ机器人审核(机器永远的对的)。
+### 环境
 
-#### QQ开发群: 207613181 (有意开发本项目请加此群, 请不要胡乱加群)
+- Windows 10/11
+- Python 3.10
+- 游戏客户端：**阴阳师-MuMu模拟器专版**（窗口标题必须是这个，否则大部分识别会失败）
 
-- 开发规划：[#354](https://github.com/runhey/OnmyojiAutoScript/issues/354)
-- OAS 继承了 Alas 的设计思路，极大简便了开发，欢迎提交 PR，挑选你感兴趣的部分进行开发即可。
-- OAS 仍在活跃中， 我们会不定期发布未来的工作在 Issues 上并标记为 `help wanted`，欢迎向 OAS 提交 PR，我们会认真阅读你的每一行代码的。
+### 安装
 
-## 安装 Installation 
+```bat
+git clone <本仓库地址> D:\OnmyojiAutoScript
+cd /d D:\OnmyojiAutoScript
+pip install -r requirements.txt
+```
 
-- [学会提问](https://www.onmyojiautoscript.cn/docs/user-manual/scientific-question): 最基本的要求，**必看必学必会**
-- [用户手册](https://www.onmyojiautoscript.cn/docs/user-manual/getting-started): 在线手册，不定期更新，包含所有使用说明
-- [安装教程](https://www.onmyojiautoscript.cn/docs/user-manual/installation): 保姆式安装手册,多翻翻有惊喜
-- [开发文档](https://www.onmyojiautoscript.cn/docs/development/preamble): 虽然迭代很多、年久失修，但入门开发必读，具体以源码为准
+然后注册两个计划任务（需要管理员权限）：
 
-## 鸣谢 Acknowledgements
+```bat
+register_tasks.bat
+```
 
-感谢所有参与到开发/测试中的朋友们
+### 使用
 
-[![Contributors](https://contributors-img.web.app/image?repo=runhey/OnmyojiAutoScript)](https://github.com/runhey/OnmyojiAutoScript/graphs/contributors)
+```
+1. 打开游戏，进到庭院主界面
+2. 双击桌面「不知火小助手」
+3. 选副本 / 层数 / 次数 / 每场体力
+4. 点「开始挂机」
+5. 关掉监控窗口 = 停止挂机
+```
 
-感谢所有完善文档的朋友们
+游戏必须**窗口模式**，挂机时不能最小化（可以被遮挡，但遮挡过多会被自动置顶）。
 
-[![Contributors](https://contributors-img.web.app/image?repo=runhey/OnmyojiAutoScript-website)](https://github.com/runhey/OnmyojiAutoScript-website/graphs/contributors)
+---
+
+## 目录说明
+
+```
+pick_task.py              不知火小助手（选择器 + 监控面板）
+run_task.py               任务计划执行入口
+run_script.py             worker 启动器
+register_tasks.bat        注册 OAS-Run / OAS-Gui 计划任务
+repair_paths.py           项目搬家后修复路径引用（改了目录名就跑一次）
+
+module/device/            设备层，桌面模式的适配都在这里
+  method/desktop_impl.py    窗口绑定、校准、启动
+  method/windows_impl.py    截图（DPI 感知 + 屏幕 DC + 遮挡检测）
+tasks/HeroTest/           英杰试炼（改动最多的任务）
+tasks/GameUi/             页面定义与导航
+tasks/Component/GeneralBuff/  加成面板（御魂/金币/经验）
+```
+
+---
+
+## 已知限制
+
+- **只测过 MuMu 模拟器专版**。换客户端或换模拟器，模板匹配大概率失败 —— 这不是 bug，是图标长得不一样
+- **英杰试炼的四层只有「传承试炼」实测跑通**（45 秒一把）。其余三层入口能进，战斗流程未逐个验证
+- **平安奇谭没有自动刷**：上游只留了页面定义，没有任务实现
+- **原版 Qt GUI 不保证可用**：本分支删了 PySide6 的依赖路径（绿色版），`run_gui.py` 需要自行 `pip install PySide6==6.4.3` 且补齐 `fluentui.dll`
+
+---
+
+## 上游与许可
+
+- 上游仓库：[runhey/OnmyojiAutoScript](https://github.com/runhey/OnmyojiAutoScript)
+- 当前基础：[nearaura/OnmyojiAutoScript](https://github.com/nearaura/OnmyojiAutoScript)（runhey 账号受限期间的备份仓库）
+- 国内镜像：[gitcode](https://gitcode.com/OnmyojiAutoScript/OnmyojiAutoScript) / [gitee](https://gitee.com/runheng/OnmyojiAutoScript)
+- 上游文档：[www.onmyojiautoscript.cn](https://www.onmyojiautoscript.cn/)
+- 上游 README 原文保留在本仓库的 `dev` 分支
+
+**许可证**：GNU General Public License v3.0（继承上游）
+
+**声明**：本软件开源免费，仅供学习交流。原项目版权归 runhey 及所有贡献者所有，本分支仅为本地适配的个人改动。使用本软件产生的所有问题与原项目及开发者团队无关。
+
+---
 
 <div align="center">
 
-## Star History
-
-[![Star History Chart](https://star-history.dera.page/svg?repos=runhey/OnmyojiAutoScript&type=Date)](https://star-history.dera.page/#runhey/OnmyojiAutoScript&Date)
-
-
-## ⚡ Visitor count
-
-![](https://profile-counter.glitch.me/runhey-OnmyojiAutoScript/count.svg)
+本分支的上游同源：OAS 基于 [AzurLaneAutoScript](https://github.com/LmeSzinc/AzurLaneAutoScript) 开发
 
 </div>
