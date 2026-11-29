@@ -5,13 +5,13 @@ from time import sleep
 from random import randint
 from paho.mqtt import client as mqtt_client
 
-broker = 'v96bb091.ala.cn-hangzhou.emqxsl.cn'
+broker = 'YOUR_MQTT_BROKER_HOST'
 port = 8883
 topic = 'python/mqtt'
 client_id = f'python-mqtt-{randint(0, 1000)}'
 # 如果 broker 需要鉴权，设置用户名密码
-username = 'test-publish'
-password = '12345678'
+username = 'YOUR_USERNAME'
+password = 'YOUR_PASSWORD'
 
 def connect_mqtt():
     def on_connect(client, userdata, flags, rc):

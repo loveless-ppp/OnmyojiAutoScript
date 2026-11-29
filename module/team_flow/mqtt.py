@@ -144,12 +144,12 @@ class Mqtt:
 
 if __name__ == '__main__':
     team_flow = TeamFlow()
-    team_flow.broker = 'v96bb091.ala.cn-hangzhou.emqxsl.cn'
+    team_flow.broker = 'YOUR_MQTT_BROKER_HOST'
     team_flow.port = 8883
     team_flow.transport = Transport.SSL_TLS
     team_flow.ca = './config/emqxsl-ca.crt'
-    team_flow.username = 'test-publish'
-    team_flow.password = '12345678'
+    team_flow.username = 'YOUR_USERNAME'
+    team_flow.password = 'YOUR_PASSWORD'
     mqtt = Mqtt(team_flow)
     sleep(20)
 
